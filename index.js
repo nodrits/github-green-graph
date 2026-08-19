@@ -1,48 +1,36 @@
-import { simpleGit } from "simple-git";
-import { writeFile } from "jsonfile";
-import moment from "moment";
-import random from "random";
+import jsonfile from 'jsonfile';
+import moment from 'moment';
+import simpleGit from 'simple-git';
 
-const FILE_PATH = "./data.json";
+const FILE_PATH = './data.json';
+const git = simpleGit();
 
-// Initialize simple-git for your repo
-const git = simpleGit("/Users/rohit/Desktop/GitHub_Graph");
+const startDate = moment('2026-03-15');
+const today = moment();
+const totalDays = today.diff(startDate, 'days');
 
-const makeCommit = async (n) => {
-  if (n === 0) {
-    try {
-      await git.push("origin", "master", { "-u": null });
-      console.log("All changes pushed to remote repository");
-    } catch (err) {
-      console.error("Error pushing to remote:", err);
-    }
+const makeCommit = (dayOffset) => {
+  if (dayOffset > totalDays) {
+    console.log("March 15 se le kar aaj tak saare commits ban gaye!");
     return;
   }
 
-  const x = random.int(0, 54); // weeks
-  const y = random.int(0, 6); // days
-  const DATE = moment()
-    .subtract(0, "y")
-    .add(1, "d")
-    .add(x, "w")
-    .add(y, "d")
-    .format();
+  const DATE = moment(startDate).add(dayOffset, 'days').format();
+  const commitsForToday = Math.floor(Math.random() * 4) + 3;
 
-  const data = { date: DATE };
-  console.log("Committing for date:", DATE);
+  const commitLoop = (count) => {
+    if (count === 0) {
+      makeCommit(dayOffset + 1);
+      return;
+    }
 
-  try {
-    await writeFile(FILE_PATH, data);
+    const data = { date: DATE, count };
+    jsonfile.writeFile(FILE_PATH, data, () => {
+      git.add([FILE_PATH]).commit(DATE, { '--date': DATE }, () => commitLoop(count - 1));
+    });
+  };
 
-    await git.add([FILE_PATH]);
-    await git.commit(DATE, { "--date": DATE });
-
-    console.log(`Committed: ${DATE}`);
-    await makeCommit(n - 1); // recursive call
-  } catch (err) {
-    console.error("Error during commit process:", err);
-  }
+  commitLoop(commitsForToday);
 };
 
-// Start committing
-makeCommit(120);
+makeCommit(0);
